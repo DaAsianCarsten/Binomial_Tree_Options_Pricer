@@ -19,15 +19,18 @@ insert figures of profit charts for call/put in long/short  positions
 
 Now the big question is, how should an option's premium be determined? 
 
-<!--## Basic principles on pricing options and market assumptions
-    time-value of money
-    we assume risk-free rate is known and constant
-    assume frictionless trading
-    assume assets can be traded/shorted at continuous values w/o restrictions
-    no-arbitrage / consistent pricing.
-        we assume that market is efficient enough so arbitrage opportunities don't persist
-    assume no dividends for now
+## Basic principles on pricing options and market assumptions
 
+Before getting into the pricing of options, we need to lay out some basic principles. 
+
+First, we need to consider the time-value of money. A dollar today will be worth more than a dollar received in the future, because money received today can be invested to earn interest. This applies to options pricing because the payout from an option, say $\$100$, in the future will be worth less than $\$100$ today due to the time-value of money. Thus, the future value of the option will need to be discounted to the present to determine its value today. 
+
+Second, options need to be priced consistently and should not depend on anyone's prediction on the trajectory of the price of the underlying asset. If a specific option has two different prices from different sources, a market participant can buy the cheaper one and short-sell the more expensive one and then immediately pocket the difference without any initial net investment or exposure to market risk. This is known as an arbitrage opportunity, and for someone who is pricing these options, giving inconsistent prices like this for people to exploit will result in huge losses. In practice, arbitrage opportunities disappear quickly as market participants will quickly exploit them and drag the prices back to a equilibrium price.
+
+This concept of arbitrage opportunities leads to one of our market assumptions, in that markets are efficient enough so that arbitrage opportunities such as this don't persist. For model simplification, we will assume that the risk-free interest rate (for discounting future values to the present) will be known and constant throughout an options lifespan. We will also assume that trading is frictionless i.e. assets can be bought and sold without delays, external fees, and barriers, and also assume that assets can be traded/shorted at continuous values without restrictions. In general, this is a reasonable assumption for financial models. Lastly, at least for the upcoming sections, we will assume that the underlying asset does not yield any dividends.
+
+
+<!--
 ## Core model assumptions
     price moves like GBM (talk more about it later)
     talk about the CRR parametrization and why it makes sense under our assumptions
