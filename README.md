@@ -165,7 +165,7 @@ region of an American option.
 
 ## Validation and Numerical Experiments
 
-The randomized test script runs 1,000 parameter trials and checks
+The randomized test script runs 1000 parameter trials and checks
 applicable properties, including:
 
 -   **European put-call parity** (for the zero-dividend cases tested).
