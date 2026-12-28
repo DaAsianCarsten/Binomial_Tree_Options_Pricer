@@ -1,77 +1,246 @@
 # Binomial Tree Options Pricer
 
-This project features a discrete tree model to price options using risk-neutral valuation. This discrete model converges to the option price given by the Black-Scholes partial differential equation, as the tree gets finer. It also shows the calculation of "The Greeks" which show how an option's price can be sensitive to different parameters, giving intuition to the underlying dynamics of option pricing.
+## Overview
 
+A Python implementation of the **Cox-Ross-Rubinstein (CRR) binomial
+model** for pricing European and American call and put options. The
+pricer uses risk-neutral valuation and supports a continuously
+compounded dividend yield. It also calculates Delta, Gamma, Theta, Vega,
+and Rho, and stores the underlying-stock and option-value trees for
+inspection and visualization.
 
-## What is an option?
+The accompanying Jupyter notebooks develop the model, visualize
+early-exercise decisions, calculate the Greeks, and investigate
+convergence toward the Black-Scholes price for European options.
 
-An option is a contract where it gives the holder the right but not obligation to buy or sell a particular number (usually 100) of a particular underlying asset (usually a stock) at a pre-determined price known as the strike price. A typical option contract has the relevant underlying asset, time until maturity (time until contract expiration), strike price, and the price of the contract also known as the premium.
+## Features
 
-An option can be one of two types: a call option or a put option. Call options gives the right but not obligation to the holder to buy a certain number of stocks at the strike, while put options gives the right but not obligation to the holder to sell a number of stocks at the strike. An option can be one of two styles: a European-style contract or an American-style contract. European-style options only allows the holder to exercise their right to buy/sell the underlying at the maturity date, while American-style options also allows their holder to exercise their right anytime before the maturity date.
+-   **European and American calls and puts**, with a selectable exercise
+    style.
+-   **Early-exercise evaluation** for American options by comparing
+    continuation value with immediate exercise value at each node.
+-   **Continuous dividend yield** in the risk-neutral probability.
+-   **Five Greeks:** Delta, Gamma, Theta, Vega, and Rho.
+-   **Tree data and visualization:** access to the stock-price tree,
+    option-price tree, and a matrix marking nodes where early exercise
+    is selected.
+-   **Black-Scholes comparison** for European options, including a
+    continuous dividend yield.
+-   **Randomized property tests** for pricing relationships, bounds, and
+    the no-arbitrage condition.
 
-For a given option, define $K$ to be the strike price and $S$ to be the current price of the underlying asset. Then, the call payoff is $\max(S-K,0)$ (if exercised now) since you'll only exercise a call contract when $S>K$ (buy at the strike and sell at market price) and get the difference $S-K$, otherwise just don't exercise the contract. The put payoff is $\max(K-S,0)$ for similar reasoning. When an option has a positive payoff, we say that the option is "in-the-money" (ITM). When the strike price is exactly equal to the asset price $(S=K)$, we say that the option is "at-the-money" (ATM). Lastly, we say that an option is "out-of-the-money" (OTM) when $S<K$ for call options and when $S>K$ for put options, and the option yields zero payoff in this case as well. 
+## Repository Structure
 
-In both payoff functions, we see that it is always nonnegative, so it seems like there is no down-side in holding an option contract, but that is of course not the case, because you are buying the contract from someone who will then take the short position. Since the transaction between buyer and seller of the contract is a zero-sum game, when the holder can have potential unlimited profit, the seller will then have to bear the potential unlimited loss, which is why these option contracts are not free, and the buyer of the contract will have to pay the seller the option premium. Thus, the net profit (in the buyer's perspective) is $\max(S-K,0)-C$ for call options with premium $C$, and $\max(K-S,0)-P$ for put options with premium $P$. 
+``` text
+Binomial_Tree_Options_Pricer/
+├── notebooks/
+│   ├── binomial_pricer_visualization.ipynb
+│   ├── greeks.ipynb
+│   └── numerical_comparison.ipynb
+├── references/
+│   ├── BlackScholes.pdf
+│   └── Cox-Ross-Rubinstein.pdf
+├── src/
+│   ├── binomial_option_pricer.py
+│   └── black_scholes_pricer.py
+├── tests/
+│   └── test_binomial.py
+├── numerical_comparison_example.png
+└── README.md
+```
 
-<!-- 
-insert figures of profit charts for call/put in long/short  positions
--->
+-   `src/binomial_option_pricer.py` implements the CRR tree, American
+    early-exercise logic, and Greeks.
+-   `src/black_scholes_pricer.py` implements the analytical
+    Black-Scholes formula.
+-   `notebooks/` contains the model visualization, Greeks, and
+    numerical-comparison studies.
+-   `tests/test_binomial.py` runs randomized checks of key pricing
+    properties.
+-   `references/` contains the primary papers used for the binomial and
+    Black-Scholes models.
 
-Now the big question is, how should an option's premium be determined? 
+## Installation and Usage
 
-## Basic principles on pricing options and market assumptions
+Clone the repository and install the dependencies:
 
-Before getting into the pricing of options, we need to lay out some basic principles. 
+``` bash
+git clone https://github.com/DaAsianCarsten/Binomial_Tree_Options_Pricer.git
+cd Binomial_Tree_Options_Pricer
+pip install numpy scipy matplotlib jupyter
+```
 
-First, we need to consider the time-value of money. A dollar today will be worth more than a dollar received in the future, because money received today can be invested to earn interest. This applies to options pricing because the payout from an option, say $\$100$, in the future will be worth less than $\$100$ today due to the time-value of money. Thus, the future value of the option will need to be discounted to the present to determine its value today. 
+The project does not currently include a `requirements.txt` or an
+installable package configuration. To use the pricer from a script, add
+the `src` directory to the Python import path:
 
-Second, options need to be priced consistently and should not depend on anyone's prediction on the trajectory of the price of the underlying asset. If a specific option has two different prices from different sources, a market participant can buy the cheaper one and short-sell the more expensive one and then immediately pocket the difference without any initial net investment or exposure to market risk. This is known as an arbitrage opportunity, and for someone who is pricing these options, giving inconsistent prices like this for people to exploit will result in huge losses. In practice, arbitrage opportunities disappear quickly as market participants will quickly exploit them and drag the prices back to a equilibrium price.
+``` python
+import sys
+sys.path.append("src")
 
-This concept of arbitrage opportunities leads to one of our market assumptions, in that markets are efficient enough so that arbitrage opportunities such as this don't persist. For model simplification, we will assume that the risk-free interest rate (for discounting future values to the present) will be known and constant throughout an options lifespan. We will also assume that trading is frictionless i.e. assets can be bought and sold without delays, external fees, and barriers, and also assume that assets can be traded/shorted at continuous values without restrictions. In general, this is a reasonable assumption for financial models. Lastly, at least for the upcoming sections, we will assume that the underlying asset does not yield any dividends.
+from binomial_option_pricer import binomial_option_pricer
 
+pricer = binomial_option_pricer(
+    T=1.0,       # Time to expiration (years)
+    N=500,       # Number of time steps
+    S=100.0,     # Current underlying price
+    sigma=0.20,  # Annualized volatility
+    r=0.05,      # Continuously compounded risk-free rate
+    K=100.0,     # Strike price
+    call=True,   # True: call; False: put
+    european=True,  # True: European; False: American
+    q_d=0.0      # Continuously compounded dividend yield
+)
 
-<!--
-## Core model assumptions
-    price moves like GBM (talk more about it later)
-    talk about the CRR parametrization and why it makes sense under our assumptions
-    constant volatility throughout option lifespan (of course false) maybe mention stuff about implied volatility and other stochastic vol models
+print(f"Option value: {pricer.V0:.6f}")
+input_parameters, calculated_values = pricer.get_parameters()
+print(calculated_values)
+```
 
-## The binomial model and tree
-    the math behind it/breifly talk about CRR, explain later
-        talk about d<R<u
-        derive risk neutral prob q
-    backwards induction/ mention about how its most general; applies to american options
-    the algorithm
-    talk briefly about observations and just refer to ipynb (breif summary of findings)
-    time/space complexity
+The constructor requires `T`, `N`, `S`, `sigma`, `r`, and `K`. The
+optional arguments select call or put (`call`), European or American
+exercise (`european`), and dividend yield (`q_d`). The main result is
+available as `V0`.
 
-## Stochastic calculus
-    Go over the GBM SDE and solution
-        go briefly about Ito's lemma
-    Talk about changes in measure/ Girsanov's Theorem
+The object also exposes:
 
-## BS derivation
-    derive BS
+-   `option_price_tree`: option values at the nodes of the tree.
+-   `stock_price_tree`: underlying prices at the nodes of the tree.
+-   `marked_nodes`: entries set to 1 where early exercise is selected
+    for an American option.
+-   `delta`, `gamma`, `theta`, `vega`, and `rho`: calculated Greeks.
+-   `input_parameters` and `calculated_values`: dictionaries of inputs
+    and computed quantities.
 
-## Numerical results from BS convergence experiments
-    talk about the oscillations and irregular beating wieh S_0 \neq K
+To run the randomized checks from the repository root:
+
+``` bash
+python tests/test_binomial.py
+```
+
+The notebooks can be opened with Jupyter:
+
+``` bash
+jupyter notebook
+```
+
+## Pricing Methodology
+
+For maturity $T$ divided into $N$ equal time steps,
+
+$$\Delta t = \frac{T}{N} $$
+
+The CRR up and down factors are
+
+$$ u=e^{\sigma\sqrt{\Delta t}}, \qquad
+d=e^{-\sigma\sqrt{\Delta t}}=\frac{1}{u} $$
+
+With continuously compounded risk-free rate $r$ and dividend yield
+$q_d$, the risk-neutral probability of an up move is
+
+$$ q=\frac{e^{(r-q_d)\Delta t}-d}{u-d} $$
+
+The implementation requires $0<q<1$, corresponding to the CRR
+no-arbitrage condition. The one-step risk-free growth factor is
+$R=e^{r\Delta t}$.
+
+At each node, the continuation value is the discounted risk-neutral
+expectation of the two option values in the next time step:
+
+$$ V_{\mathrm{cont}}
+=\frac{1}{R}\left(qV_{\mathrm{up}}+(1-q)V_{\mathrm{down}}\right)
+$$
+
+For European options, backward induction uses the continuation value at
+every pre-expiration node. For American options, the continuation value
+is compared with the immediate exercise payoff $g(S)$:
+
+$$
+V=\max\left(g(S),V_{\mathrm{cont}}\right)
+$$
+
+The nodes where immediate exercise is selected are recorded in
+`marked_nodes`. This makes it possible to visualize the early-exercise
+region of an American option.
+
+## Validation and Numerical Experiments
+
+The randomized test script runs 1,000 parameter trials and checks
+applicable properties, including:
+
+-   **European put-call parity** (for the zero-dividend cases tested).
+-   **European multi-period valuation**, comparing backward induction
+    with the direct risk-neutral terminal-payoff sum.
+-   **American versus European prices:** an American option should not
+    be worth less than the corresponding European option with the same
+    parameters.
+-   **Lower bounds:** intrinsic-value lower bounds for American options
+    and discounted-strike lower bounds for European options.
+-   **European upper bounds** for calls and puts.
+-   **No-arbitrage probability:** parameter sets that produce a
+    risk-neutral probability outside $(0,1)$ are rejected.
+
+The numerical-comparison notebook compares European binomial prices with
+Black-Scholes prices as the number of time steps increases. It observes
+convergence but also shows that the error need not decrease
+monotonically. The finite-step error oscillates in a saw-tooth pattern
+because the terminal stock-price lattice shifts relative to the strike
+price as $N$ changes. When the spot price differs from the strike, the
+notebook also observes a beating pattern in the oscillation amplitude.
+
+Black-Scholes is used as a benchmark for European options. The standard
+formula does not generally price American options with early-exercise
+opportunities; in particular, the implementation rejects American puts
+and American options with nonzero dividend yield in the Black-Scholes
+function.
+
+![Binomial tree convergence comparison](./numerical_comparison_example.png)
 
 ## The Greeks
-    do very brief defs for all 5 greeks as most are in the ipynb
 
-## Incorporating dividends
-    talk about the change in risk netrual prob q, but all aspects of models stay the same
-    briefly talk about option price inc/dec for put/call respectively but refer to ipynb (brief summary of findings)
+The pricer calculates five standard sensitivities:
 
-## Model limitations, future work
-    volatility is of course not constant, and it isn't consistent i.e. implied volatility surface
-    stock price does not move like GBM
-    assumed constant market interest rates r (not true)
-    assumed frictionless market (not true)
+-   **Delta ($\Delta$)**: sensitivity of option value to the
+    underlying price.
+-   **Gamma ($\Gamma$)**: sensitivity of Delta to the underlying
+    price.
+-   **Theta ($\Theta$)**: sensitivity of option value to time.
+-   **Vega ($\nu$)**: sensitivity of option value to volatility.
+-   **Rho ($\rho$)**: sensitivity of option value to the
+    risk-free interest rate.
+
+Delta and Gamma are estimated from the first two levels of the binomial
+tree. Theta is estimated from the option value at the root and the
+middle node two steps ahead. Vega and Rho are estimated using central
+finite differences: the tree is repriced after perturbing volatility or
+the risk-free rate. The `greeks.ipynb` notebook walks through the
+calculations and compares the discrete estimates with Black-Scholes
+sensitivities where the continuous model applies.
+
+## Assumptions and Limitations
+
+The CRR implementation uses a recombining tree with equal time steps and
+constant volatility, risk-free rate, and dividend yield over the
+option's life. It stores the full stock-price and option-price trees, so
+the tree construction requires $\mathcal{O}(N^2)$ time and $\mathcal{O}(N^2)$ storage for
+$N$ time steps. Vega and Rho require additional tree constructions for
+finite-difference estimates.
+
+The Black-Scholes implementation is a separate analytical pricer. It
+supports European calls and puts with continuous dividend yield, and the
+no-dividend American-call case (where early exercise is not optimal
+under the model assumptions). It explicitly rejects American puts and
+American options with nonzero dividend yield.
 
 ## References
-    refs
--->
+
+-   Cox, J. C., Ross, S. A., and Rubinstein, M. (1979). "Option Pricing:
+    A Simplified Approach." *Journal of Financial Economics*, 7(3),
+    229-263.
+-   Black, F., and Scholes, M. (1973). "The Pricing of Options and
+    Corporate Liabilities." *Journal of Political Economy*, 81(3),
+    637-654.
+
 ## *Why American-style Calls Never Benefit from Early Exercising (assuming no dividends)
 
 From the tree model, suppose that one node does benefit from early exercising. For American-style call options, the value of the option at this node is given by:
